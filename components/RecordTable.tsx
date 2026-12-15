@@ -396,7 +396,10 @@ export default function RecordTable({ records, onSave, onDelete, readOnly = fals
                           type="text"
                           value={
                             editingCell?.index === index && editingCell?.field === "time_ms"
-                              ? String(record.time_ms)
+                              ? // A string once the user types; still ms until then
+                                typeof record.time_ms === "string"
+                                ? record.time_ms
+                                : formatMsToTime(record.time_ms)
                               : record.time_ms > 0
                               ? formatMsToTime(record.time_ms)
                               : ""
