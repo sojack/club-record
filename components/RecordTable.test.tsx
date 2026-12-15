@@ -54,6 +54,34 @@ describe("RecordTable", () => {
     expect(screen.getByDisplayValue("24.56")).toBeInTheDocument();
   });
 
+  // Focusing the time box must not swap in raw milliseconds, which blur would
+  // then read back as seconds (29.31 became 488:30.00).
+  it.each([
+    [29310, "29.31"],
+    [102000, "1:42.00"],
+  ])("keeps the time unchanged on click in and away (%i ms)", async (ms, shown) => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<RecordTable records={[rec({ time_ms: ms })]} onSave={onSave} onDelete={vi.fn()} courseType="SCM" />);
+    const input = screen.getByDisplayValue(shown);
+
+    await userEvent.click(input);
+    expect(input).toHaveValue(shown);
+    await userEvent.tab();
+    expect(input).toHaveValue(shown);
+  });
+
+  it("saves a retyped time as milliseconds", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<RecordTable records={[rec({ time_ms: 29310 })]} onSave={onSave} onDelete={vi.fn()} courseType="SCM" />);
+    const input = screen.getByDisplayValue("29.31");
+
+    await userEvent.clear(input);
+    await userEvent.type(input, "28.05");
+    await userEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    expect(onSave.mock.calls[0][0][0].time_ms).toBe(28050);
+  });
+
   it("excludes empty-event rows from the onSave payload", async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(<RecordTable records={[rec({ id: "r1", event_name: "50 Free" })]} onSave={onSave} onDelete={vi.fn()} courseType="SCM" />);
